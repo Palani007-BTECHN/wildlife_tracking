@@ -1,324 +1,245 @@
-# WildTrack: IoT-Based Smart Animal Tracking & Geofencing System
+# 🐾 IoT-Based Smart Animal Tracking and Geofencing System
 
-ESP32 animal tracker with on-device GNSS geofencing, ESP-NOW telemetry, automatic SIM800C SMS fallback alerts, and a local Flask + Leaflet live monitoring dashboard.
+### Using GPS, GSM, ESP32 and ESP-NOW Technology
 
----
+An IoT-based smart animal tracking system designed to monitor animal movement, detect geofence boundary violations, and provide real-time alerts using wireless communication.
 
-## Demo Video
+## 📌 Project Overview
 
-<!-- Drag and drop major video.mp4 here in the GitHub web editor to embed it -->
+Human–wildlife conflict and livestock straying are major challenges in areas near forests and agricultural land.
 
----
+This project presents a low-cost, solar-assisted animal tracking collar that combines GPS, ESP32, ESP-NOW and GSM technologies to monitor animal locations and detect when an animal crosses a predefined geographical boundary.
 
-## Overview
+The system uses ESP-NOW as its primary communication method and GSM (SIM800C) as a backup alert mechanism when the base station becomes unreachable.
 
-Human-wildlife conflict (HWC) and straying livestock require tracking systems that keep working where mobile networks are weak or absent. Satellite collars are expensive and require monthly data plans, while GSM-only collars go silent under thick canopy. This project implements a low-cost, hybrid **collar node + edge base station + WildTrack web dashboard** system:
+A web-based monitoring dashboard called **WildTrack** displays location information, movement status, geofence alerts and battery information.
 
-- **On-Collar Geofencing:** Geofence checks run directly on the ESP32 using the **Haversine formula** (for circular fences) and **even-odd ray casting** (for irregular polygons).
-- **Dual-Path Alerting:** Primary telemetry travels over connectionless **ESP-NOW (2.4 GHz)** to an edge base station equipped with a 16×2 I²C LCD and active piezo buzzer. If consecutive deliveries fail (`N` misses), the collar automatically wakes the **SIM800C GSM/GPRS** modem to send an SMS alert with the last known fix.
-- **Motion-Gated Power Saving:** An SW-420 vibration sensor wakes the ESP32 from deep sleep on movement (1 Hz GNSS polling) and drops polling to 0.05 Hz (one fix every 20 s) when idle, cutting average current draw by about **84%**.
-- **Solar Energy Harvesting:** A 5 V monocrystalline solar panel recharges a 3S Li-ion (3×18650) battery pack via a step-up DC-DC charger.
+## 🎯 Objectives
 
-*Note: All tests were carried out on the campus of Jain (Deemed-to-be University), Bengaluru; none involved live animals.*
+- Track animal locations using GPS/GNSS technology.
+- Detect geofence boundary violations automatically.
+- Provide immediate alerts using a buzzer.
+- Transmit tracking information using ESP-NOW.
+- Send SMS alerts using GSM when the primary connection fails.
+- Reduce power consumption through motion-based GPS polling.
+- Extend battery life using solar energy harvesting.
+- Monitor animal tracking information through a web dashboard.
 
----
+## 🏗️ System Architecture
 
-## System Architecture
+The system consists of three major components:
+
+1. **Collar Transmitter Node:** Collects GPS coordinates, detects movement and checks geofence boundaries.
+2. **Edge Receiver Base Station:** Receives ESP-NOW packets, displays alerts on an LCD and activates a buzzer.
+3. **WildTrack Dashboard:** Displays animal location, movement status, battery information and geofence alerts.
+
+### Communication Architecture
+
+```mermaid
+flowchart TD
+    A[GPS / GNSS Module] --> B[ESP32 Collar Node]
+    C[SW-420 Motion Sensor] --> B
+    D[3S Li-ion Battery + Solar] --> B
+    B --> E[Geofence Detection]
+    E --> F[ESP-NOW Communication]
+    F --> G[ESP32 Base Station]
+    G --> H[16x2 LCD]
+    G --> I[Buzzer Alert]
+    G --> J[WildTrack Dashboard]
+    B --> K[SIM800C GSM]
+    K --> L[SMS Backup Alert]
+```
+
+## 🔧 Hardware Components
+
+| Component | Purpose |
+|---|---|
+| ESP32-WROOM-32 | Main microcontroller |
+| Quectel GNSS Module | GPS/GNSS location tracking |
+| SIM800C GSM Module | SMS backup alerts |
+| SW-420 Vibration Sensor | Motion detection |
+| LM393 Comparator | Motion sensor signal conditioning |
+| 3 × 18650 Li-ion Cells | Battery power supply |
+| 5V Solar Panel | Solar energy harvesting |
+| DC-DC Step-up Charger | Solar charging stage |
+| Buck Converter | Voltage regulation |
+| ESP32 Base Station | Wireless packet reception |
+| 16×2 I2C LCD | Status and location display |
+| Active Piezo Buzzer | Boundary violation warning |
+
+## 💻 Software and Technologies
+
+- **Embedded C / C++** – ESP32 firmware development.
+- **Arduino / ESP32 Environment** – Microcontroller programming.
+- **GPS / GNSS** – Location acquisition.
+- **ESP-NOW** – Wireless communication.
+- **GSM / SIM800C AT Commands** – SMS communication.
+- **Python** – Dashboard and serial data processing.
+- **Flask** – Web application framework.
+- **Leaflet** – Map visualization.
+- **UART** – Serial communication.
+- **Geofencing Algorithms** – Haversine formula and ray-casting algorithm.
+
+## ⚙️ Working Principle
+
+### 1. Location Tracking
+
+The Quectel GNSS module receives satellite signals and provides latitude, longitude, speed and location validity information to the ESP32.
+
+### 2. Motion Detection
+
+The SW-420 vibration sensor detects movement.
+
+- When movement is detected, GPS updates occur at 1 Hz.
+- When the animal is inactive, GPS updates reduce to one fix every 20 seconds.
+- The ESP32 sleeps between fixes to reduce power consumption.
+
+### 3. Geofence Detection
+
+The ESP32 checks whether the animal is inside or outside the predefined geographical boundary.
+
+Two algorithms are used:
+
+- **Haversine Formula:** Calculates the geographical distance between two GPS coordinates for circular geofences.
+- **Ray-Casting Algorithm:** Determines whether a GPS position is inside or outside a polygon-shaped geofence.
+
+### 4. ESP-NOW Communication
+
+The collar transmits GPS coordinates, speed, movement status, geofence status and battery voltage to the nearby ESP32 base station.
+
+ESP-NOW provides fast, connectionless communication without requiring a Wi-Fi router.
+
+### 5. Alert System
+
+When an animal crosses the predefined boundary:
+
+- The collar identifies the geofence violation.
+- The base station receives the alert packet.
+- The LCD displays the status.
+- The buzzer activates to warn nearby personnel.
+
+If ESP-NOW communication fails repeatedly, the SIM800C GSM module sends an SMS alert containing the last available GPS location.
+
+### 6. WildTrack Dashboard
+
+The Python Flask-based dashboard receives serial data from the base station and displays:
+
+- GPS coordinates and location.
+- Animal movement status.
+- Geofence status.
+- Battery voltage and percentage.
+- Serial communication status.
+
+## 📊 Experimental Results
+
+The prototype was tested on the Jain (Deemed-to-be University) campus in Bengaluru.
+
+| Parameter | Measured Result |
+|---|---|
+| ESP-NOW packet delivery | Above 98% up to 160 m |
+| ESP-NOW latency | 3.2 ms |
+| Wi-Fi TCP latency | 48.5 ms |
+| GSM latency | 1920 ms |
+| Mean breach-to-buzzer time | 412 ms |
+| SMS backup alert time | 4.8 seconds |
+| GNSS error (open ground) | 1.4 ± 0.3 m |
+| GNSS error (dense foliage) | 3.8 ± 0.9 m |
+| Power consumption reduction | Approximately 84% |
+
+**Important:** These are prototype and campus-testing results. No live animals were involved in the experiments.
+
+## 🔋 Power Management
+
+The collar uses three 18650 Li-ion cells connected in series, providing an 11.1V nominal battery pack.
+
+A 5V solar panel assists in recharging the battery through a DC-DC charging stage.
+
+Motion-based GPS polling reduces unnecessary power consumption.
+
+The measured resting current was approximately 3.4 mA compared with approximately 21 mA during continuous 1 Hz tracking.
+
+## 🌟 Key Features
+
+- GPS-based animal location monitoring.
+- Circular and polygon geofencing.
+- ESP-NOW wireless communication.
+- GSM-based backup SMS alerts.
+- Motion-triggered GPS tracking.
+- Solar-assisted battery charging.
+- LCD and buzzer-based local alerts.
+- Flask and Leaflet-based monitoring dashboard.
+- Low-power operation.
+
+## ⚠️ Limitations
+
+- Testing was performed on campus rather than with live animals.
+- ESP-NOW communication depends on the availability of a nearby base station.
+- SIM800C relies on 2G network availability.
+- Solar charging performance depends on sunlight and panel orientation.
+- Animal comfort, collar weight and long-term durability require further testing.
+- Battery voltage mapping requires calibration for accurate battery percentage.
+
+## 🚀 Future Enhancements
+
+- Integration of LTE-M or NB-IoT communication.
+- Cloud-based remote monitoring.
+- ESP-MESH for extended communication coverage.
+- Improved battery management and protection circuitry.
+- IP68 waterproof enclosure.
+- TinyML-based animal activity and distress detection.
+- Real-world livestock and wildlife testing.
+- Secure wireless communication.
+
+## 📁 Project Structure
 
 ```text
-[Collar Node] ──(ESP-NOW, 2.4 GHz)──► [Edge Base Station] ──(USB Serial, 9600 baud)──► [WildTrack Dashboard]
-  ESP32, GNSS,                           ESP32, 16x2 LCD,                                Python Flask + LeafletSystem Components & Roles
-Component
+Smart-Animal-Tracking/
+│
+├── README.md
+│
+├── docs/
+│   ├── IEEE_Paper.pdf
+│   └── architecture/
+│
+├── hardware/
+│   ├── circuit_diagrams/
+│   └── prototype_images/
+│
+├── firmware/
+│   ├── collar_node/
+│   └── base_station/
+│
+├── dashboard/
+│   └── WildTrack/
+│
+└── results/
+    └── experimental_results/
+```
 
-Model / Rating
+*Note: This is a suggested repository organization. Add the corresponding source files and folders as they become available.*
 
-Role
+## 👨‍💻 Project Team
 
-Microcontroller
+**Department of Electronics and Communication Engineering**
 
-ESP32-WROOM-32 (dual-core 240 MHz)
+Jain (Deemed-to-be University), Bengaluru, Karnataka, India.
 
-Geofence logic, ESP-NOW, AT commands
+- Palani Kumar Reddy
+- Madde Pavan
+- Jayanth K C
 
-GNSS Module
+**Faculty Guide:** Dr. Hari Krishna Moorthy
 
-Quectel (GPS / GLONASS)
+## 📚 Research Publication
 
-NMEA position stream (9600 baud)
+**Paper Title:** Design and Development of an IoT-Based Smart Animal Tracking and Geofencing System Using GPS, GSM and ESP-NOW Technology.
 
-Cellular Modem
+**Research Area:** Internet of Things (IoT), Embedded Systems, Wireless Communication and Animal Tracking.
 
-SIM800C quad-band (GSM/GPRS)
+## 📜 License
 
-Backup SMS alert
+This project is intended for academic, educational and research purposes. Add an appropriate open-source license before permitting reuse or redistribution.
 
-Motion Sensor
+---
 
-SW-420 + LM393 comparator
-
-Rest/active detection, RTC deep-sleep wake-up
-
-Battery Pack
-
-3S Li-ion (3 × 18650)
-
-11.1 V nominal, 12.6 V fully charged
-
-Solar Panel
-
-5 V monocrystalline
-
-Daytime recharging
-
-Step-up Charger
-
-DC-DC (~92% efficiency)
-
-Panel to 3S Li-ion pack
-
-Buck Converter
-
-DC-DC
-
-12 V to 5 V logic rail
-
-Base Display
-
-16×2 I²C LCD
-
-Displays GPS fix and status
-
-Alarm
-
-Active piezo buzzer
-
-Immediate local breach warning
-
-Base Supply
-
-12 V regulated
-
-Edge base station power
-
-
-Firmware & Mathematical Models
-1. Motion-Gated Duty Cycle
-Active (Motion detected): GNSS fixes taken at 1 Hz.
-
-Idle (No vibration): Fix rate drops to 0.05 Hz (every 20 s), ESP32 sleeps between fixes.
-
-Fallback Trigger: Uses consecutive failed ESP-NOW deliveries (N misses) rather than distance, so SMS fallback works whether caused by range, terrain, or interference.
-
-2. Geofence Calculation
-Circular Fence (Haversine Formula): Computes great-circle distance d between fence centre (φc, λc) and animal position (φa, λa) using mean Earth radius RE ≈ 6371 km. Breach flag B = 0 if d ≤ Rgeo (inside), else B = 1 (breach).
-
-Irregular Pasture (Even-Odd Ray Casting): Casts a ray east from the animal's position and counts polygon edge crossings. Odd = inside, Even = outside.
-
-3. Operating Modes & Current Draw
-Mode
-
-Current
-
-Duration
-
-Deep sleep (ESP32)
-
-~15 µA
-
-Between fixes
-
-GNSS fixing
-
-~25 mA
-
-During a fix
-
-ESP-NOW transmit
-
-~120 mA
-
-≤ 4 ms per packet
-
-GSM burst (SMS)
-
-350 to 1850 mA
-
-~2.5 s per alert
-
-
-Experimental Results (Campus Testing)
-GNSS Positioning Accuracy (Quectel Module)
-Condition
-
-Mean TTFF (s)
-
-Mean HDOP
-
-Horizontal Error (m)
-
-Open ground
-
-28.4
-
-0.92
-
-1.4 ± 0.3
-
-Light canopy
-
-34.1
-
-1.25
-
-2.1 ± 0.5
-
-Near buildings
-
-39.2
-
-1.44
-
-2.6 ± 0.6
-
-Dense foliage
-
-49.7
-
-1.82
-
-3.8 ± 0.9
-
-
-Wireless Link Comparison
-Parameter
-
-ESP-NOW
-
-Wi-Fi (TCP)
-
-SIM800C GSM
-
-Handshake
-
-None (0 ms)
-
-2.4 s (AP assoc.)
-
-11.2 s (PPP attach)
-
-Latency
-
-3.2 ms
-
-48.5 ms
-
-1920 ms
-
-Peak TX Current
-
-120 mA
-
-220 mA
-
-1850 mA
-
-Max. LOS Range
-
-180–220 m
-
-60–80 m
-
-Cellular coverage
-
-Infrastructure
-
-None (P2P)
-
-Router / AP
-
-Cellular tower
-
-
-Key Measured Performance
-ESP-NOW Packet Delivery: >98% up to 160 m line of sight (no frames received beyond 220 m).
-
-Haversine Calculation Time: <18 µs on ESP32.
-
-Breach-to-Buzzer Latency: 412 ms mean.
-
-SMS Backup Alert Latency: 4.8 s average (depends on cellular network conditions).
-
-Solar Charging (650–800 W/m²): 5 V panel supplies 110–180 mA (~0.55–0.9 W), delivering ~45–75 mA into the 11.1 V pack after 92% conversion efficiency.
-
-Power Autonomy (without sunlight, 2000 mAh pack, 80% usable): ~20 days at rest (3.4 mA avg), ~75 hours at continuous 1 Hz (~21 mA avg), ~8 days at 25% active duty cycle (~7.9 mA avg).
-
-Running the WildTrack Flask Dashboard
-1. Prerequisites
-Python 3.x
-
-Edge base station connected via USB serial (e.g., COM3 at 9600 baud on Windows, or /dev/ttyUSB0 on Linux)
-
-2. Setup & Launch
-Linux / macOS / WSL:
-
-Bash
-
-
-cp .env.example .env
-python3 -m venv venv
-source venv/bin/activate
-pip install -r requirements.txt
-python app.py
-Windows (PowerShell):
-
-PowerShell
-
-
-Copy-Item .env.example .env
-python -m venv venv
-.\venv\Scripts\Activate.ps1
-pip install -r requirements.txt
-python app.py
-Open http://127.0.0.1:5000 in your browser to view the live Leaflet map, motion state (Idle / Active), geofence status (Inside fence / breach alert), battery voltage/percentage, and serial link status.
-
-Limitations & Future Work
-Current Limitations
-Campus testing only; collar weight, comfort, and animal welfare must be evaluated before field use.
-
-Battery percentage uses simple voltage mapping; pack voltage is the more reliable metric.
-
-SW-420 mechanical switch lacks sensitivity to slow grazing motion.
-
-SIM800C operates on 2G networks, which some operators are retiring.
-
-Cellular path is limited to SMS (no cloud GPRS upload yet).
-
-Future Work
-Field trials with livestock under appropriate permissions.
-
-ESP-Mesh for multi-hop coverage across a herd.
-
-GPRS/cloud server telemetry upload for remote dashboard access.
-
-Upgrade from SIM800C (2G) to LTE-M or NB-IoT modem.
-
-3S BMS protection board, ESP-NOW encryption, debouncing at fence boundaries, TinyML distress detection, and IP68 enclosure.
-
-Authors
-Dept. of Electronics and Communication Engineering
-
-Jain (Deemed-to-be University), Bengaluru, Karnataka, India
-
-Dr. Hari Krishna Moorthy — hari.moorthy@jainuniversity.ac.in
-
-Palani Kumar Reddy — 23btrec035@jainuniversity.ac.in
-
-Madde Pavan — juug241btech14241@jainuniversity.ac.in
-
-Jayanth K C — 23btrec007@jainuniversity.ac.in
-
-
-  SW-420, SIM800C,                       Active Piezo Buzzer                             (Live Map & Telemetry)
-  Solar + 3S Li-ion
-        │
-        └──(SMS Fallback after N misses)──► [Cellular Network (GSM)] ──► [Warden's Mobile Phone]
+⭐ **If you find this project interesting, consider giving the repository a star!**
